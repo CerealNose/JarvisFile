@@ -88,6 +88,8 @@ Moving an item to Trash keeps it on the same volume in a hidden `.JarvisTrash` d
 
 ## Permissions and privacy
 
+[Read the Jarvis Files privacy policy](PRIVACY.md)
+
 Android's **All files access** permission lets the app manage files across shared storage. Android still restricts private app directories and some system locations. The app has no internet permission, analytics SDK or account system. Settings, starred paths and trash records are stored locally. Opening or sharing a file grants the receiving app read access to that file. That app's own privacy practices apply.
 
 ## Build from source
@@ -125,5 +127,6 @@ The checks use a temporary directory to exercise copy, move, name conflicts, rec
 ## Reporting issues
 
 Include the Android version, device model, storage type, steps to reproduce and the error message. Remove private filenames, paths and personal information from screenshots before posting.
+
 
 

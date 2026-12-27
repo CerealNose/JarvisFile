@@ -8,3 +8,7 @@ build/
 *.jks
 *.keystore
 *.class
+private-signing/
+*.aab
+*.p12
+*.dpapi
