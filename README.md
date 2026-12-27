@@ -4,7 +4,21 @@ A local file manager for Android 11 and newer. Browse shared storage, find files
 
 [Download the v1.0 APK](https://github.com/CerealNose/JarvisFile/releases/download/v1.0/JarvisFiles.apk) · [Release notes](https://github.com/CerealNose/JarvisFile/releases/tag/v1.0) · [Report a problem](https://github.com/CerealNose/JarvisFile/issues)
 
-**Development preview** · Built and signature-verified. The filesystem tests passed on Windows. The Android interface and device-specific storage behavior still need testing. Try the app with copies of files first.
+**Development preview** · Tested on a POCO M8 5G running Android 16. The APK signature and standalone filesystem checks also passed.
+
+## Screenshots
+
+| List view | Grid view | File actions |
+| --- | --- | --- |
+| ![Folders and files in a list](screenshots/list.png) | ![Two-column folder grid](screenshots/grid.png) | ![Actions for Notes.txt](screenshots/actions.png) |
+
+Captured on Android 16 using a temporary folder with sample files.
+
+### Device test results
+
+The published v1.0 APK installed and launched successfully. With All files access enabled, search found the test folder. Switching between list and grid views worked. Creating and extracting a ZIP preserved the sample text. Moving the original to Trash removed it from the folder, and restoring it returned it to the original path. A byte comparison matched the extracted copy.
+
+Testing covered one phone and internal shared storage. Removable storage, sharing with other apps and large batch operations remain unverified.
 
 ## Install
 
@@ -82,3 +96,4 @@ The checks use a temporary directory to exercise copy, move, name conflicts, rec
 ## Reporting issues
 
 Include the Android version, device model, storage type, steps to reproduce and the error message. Remove private filenames, paths and personal information from screenshots before posting.
+
