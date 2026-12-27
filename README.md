@@ -6,6 +6,20 @@ A local file manager for Android 11 and newer. Browse shared storage, find files
 
 **Development preview** · Tested on a POCO M8 5G running Android 16. The APK signature and standalone filesystem checks also passed.
 
+## New in the 1.2 source
+
+**Storage analysis** shows totals by immediate subfolder, files directly in the folder and the ten largest files. Tap a row to explore. Use the Browse shortcut for a whole volume or More → Analyze this folder for a smaller scan.
+
+**Find duplicates** groups non-empty files by size and SHA-256 content hash. The extra space estimate counts all but one file in each group. Review the full paths before moving any copies to Trash. Scans never delete anything. Trashed copies still occupy storage until permanently removed.
+
+Both scans skip Trash, symbolic links and inaccessible paths. The hidden files setting applies to both. Results cover readable files and can differ from Android’s total used space. Cancel a scan by tapping Cancel.
+
+**Text editor** opens from + New → Text document or the file menu → Edit text. It supports UTF-8 text up to 512 KiB. Save checks for external changes and uses an atomic replacement in the same directory. If the storage provider cannot replace the file atomically, saving fails rather than deliberately overwriting it in place. Save before leaving the app. Unsaved drafts are held in memory.
+
+**Support Jarvis Files** under More opens a draft in your email app if you choose to ask about tipping. All features are free. There is no in-app checkout. [Ask about a voluntary tip](mailto:jarvisapps.uk@gmail.com?subject=Supporting%20Jarvis%20Files).
+
+The local filesystem tests cover the new tools. Device screenshots and Android test results below are for the 1.0 preview.
+
 ## Screenshots
 
 | List view | Grid view | File actions |
@@ -94,7 +108,7 @@ Android's **All files access** permission lets the app manage files across share
 
 ## Build from source
 
-Use JDK 17, Gradle 8.9, Android SDK Platform 35 and Android SDK Build Tools 35.0.0. The project uses Android Gradle Plugin 8.7.3 and the Android framework. Minimum API 30, target API 35.
+Use JDK 17, Gradle 8.11.1, Android SDK Platform 36 and Android SDK Build Tools 35.0.0. The project uses Android Gradle Plugin 8.10.1 and the Android framework. Minimum API 30, target API 36.
 
 Clone the project and configure the SDK location through Android Studio or ANDROID_HOME. The repository uses an installed Gradle distribution and does not include a wrapper.
 
@@ -111,8 +125,9 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The pub
 From the repository root with a JDK on PATH, run
 
 ```sh
-javac -d build/test app/src/main/java/dev/jarvis/files/Ops.java tests/OpsTest.java
+javac -encoding UTF-8 -d build/test app/src/main/java/dev/jarvis/files/Ops.java app/src/main/java/dev/jarvis/files/FileTools.java tests/OpsTest.java tests/ToolsTest.java
 java -cp build/test dev.jarvis.files.OpsTest
+java -cp build/test dev.jarvis.files.ToolsTest
 ```
 
 The checks use a temporary directory to exercise copy, move, name conflicts, recursive-copy prevention, ZIP round trips, path traversal rejection and cleanup. They do not cover Android permissions, content sharing or UI behavior.
@@ -127,6 +142,3 @@ The checks use a temporary directory to exercise copy, move, name conflicts, rec
 ## Reporting issues
 
 Include the Android version, device model, storage type, steps to reproduce and the error message. Remove private filenames, paths and personal information from screenshots before posting.
-
-
-

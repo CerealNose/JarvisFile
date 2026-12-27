@@ -72,6 +72,7 @@ public class Main extends Activity {
             v.setPadding(a.left+dp(12),a.top+dp(6),a.right+dp(12),a.bottom+dp(6));return i;
         });
         setContentView(screen);
+        if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::onBackPressed);
     }
     protected void onResume(){
         super.onResume();
@@ -84,7 +85,7 @@ public class Main extends Activity {
         if(!roots.contains(root)){root=roots.get(0);dir=root;}
         render();
     }
-    protected void onDestroy(){version++;io.shutdown();photos.shutdownNow();super.onDestroy();}
+    protected void onDestroy(){version++;if(analysis!=null)analysis.cancel(true);if(scan!=null)scan.cancel(true);io.shutdown();photos.shutdownNow();super.onDestroy();}
     boolean home(){return tab==0 && category<0 && query.isEmpty() && dir.equals(root);}
     void go(int t){
         tab=t;dir=root;query="";category=-1;selected.clear();render();
@@ -99,7 +100,7 @@ public class Main extends Activity {
         else if(!query.isEmpty()||category>=0)folder(dir);
         else if(tab!=0)go(0);
         else if(!dir.equals(root))folder(dir.getParentFile());
-        else super.onBackPressed();
+        else moveTaskToBack(true);
     }
     void render(){
         if(isDestroyed())return;
@@ -111,8 +112,9 @@ public class Main extends Activity {
         String title=home()?"Jarvis Files":tab!=0?tabs[tab]:category>=0?types[category]:!query.isEmpty()?query:dir.getName();
         if(selected.isEmpty())flex(top,label(title,home()?25:19,INK));
         if(!Environment.isExternalStorageManager()){
-            TextView info=label("Manage your shared storage\n\nAllow All files access to browse, organize and restore files on this device. Android still protects private app folders. Files stay on your device unless you share them.",17,SOFT);
+            TextView info=label("Manage your shared storage\n\nAllow All files access to browse, organize and restore files on this device. Android still protects private app folders. Opening or sharing a file lets another app read it.",17,SOFT);
             info.setSingleLine(false);body.addView(info);
+            body.addView(action("Privacy policy",this::privacy));
             body.addView(action("Open storage settings",()->{
                 try{startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName())));}
                 catch(Exception e){startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));}
@@ -138,6 +140,9 @@ public class Main extends Activity {
                 File f=new File(root,name);
                 flex(quick,action(name.equals("Download")?"Downloads":name,()->{if(f.isDirectory())folder(f);else toast("Folder unavailable");}));
             }
+            LinearLayout tools=box(false);body.addView(tools);
+            flex(tools,action("Storage analysis",()->analyze(false)));
+            flex(tools,action("Find duplicates",()->analyze(true)));
             HorizontalScrollView hs=new HorizontalScrollView(this);LinearLayout cats=box(false);hs.addView(cats);body.addView(hs);
             for(int i=0;i<types.length;i++){
                 int k=i; TextView t=action(types[i],()->{category=k;render();});t.setTextColor(GOLD);cats.addView(t);
@@ -215,7 +220,7 @@ public class Main extends Activity {
             String problem=error;
             runOnUiThread(()->{
                 if(token!=version)return;
-                items=found;status.setText(problem!=null?problem:items.isEmpty()?"Nothing here":items.size()+" items  ·  "+(mode==1?"Latest":filter==5?"100 MB+":sorts[order]));
+                items=found;status.setText(problem!=null?problem:items.isEmpty()?"Nothing here":items.size()+(items.size()==1?" item  ·  ":" items  ·  ")+(mode==1?"Latest":filter==5?"100 MiB+":sorts[order]));
                 list.setAdapter(new Rows());list.setSelection(restorePosition);restorePosition=0;
             });
         });
@@ -272,13 +277,114 @@ public class Main extends Activity {
         for(File f:roots)map.put(f.getPath(),()->folder(f));
         menu("Storage",map);
     }
+    void support(){
+        String email="jarvisapps.uk@gmail.com";
+        new AlertDialog.Builder(this).setTitle("Support Jarvis Files")
+            .setMessage("Jarvis Files is free and ad-free. If you’d like to leave a voluntary tip, email Jarvis Pocket Works to ask how. Tips do not unlock features.\n\n"+email)
+            .setNegativeButton("Close",null).setPositiveButton("Ask about tipping",(dialog,which)->{
+                Intent mail=new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"+email+
+                    "?subject="+Uri.encode("Supporting Jarvis Files")+"&body="+Uri.encode("How can I leave a one-time tip for Jarvis Files?")));
+                try{startActivity(mail);}catch(ActivityNotFoundException e){toast("Email "+email);}
+            }).show();
+    }
+    void privacy(){
+        new AlertDialog.Builder(this).setTitle("Jarvis Files privacy policy")
+            .setMessage(R.string.privacy).setPositiveButton("Close",null).show();
+    }
+    Future<?> analysis;
+    void analyze(boolean duplicates){
+        final File start=dir;
+        boolean dots=hidden;
+        String heading=duplicates?"Duplicate files":"Storage analysis";
+        AlertDialog wait=new AlertDialog.Builder(this).setTitle(heading).setMessage("Scanning "+start)
+            .setNegativeButton("Cancel",(d,i)->d.cancel()).create();
+        wait.setOnCancelListener(d->{if(analysis!=null)analysis.cancel(true);});
+        wait.show();
+        analysis=io.submit(()->{
+            try{
+                FileTools.Report report=FileTools.scan(start,dots,duplicates,msg->runOnUiThread(()->{
+                    if(wait.isShowing())wait.setMessage(msg);
+                }));
+                runOnUiThread(()->{
+                    if(isDestroyed()||!wait.isShowing())return;
+                    wait.dismiss();
+                    showReport(start,report,duplicates,dots);
+                });
+            }catch(CancellationException ignored){}
+            catch(Exception e){runOnUiThread(()->{if(!isDestroyed()){wait.dismiss();toast("Scan failed · "+e.getMessage());}});}
+        });
+    }
+    void showReport(File start,FileTools.Report r,boolean duplicates,boolean dots){
+        ArrayList<String> labels=new ArrayList<>();
+        ArrayList<Runnable> links=new ArrayList<>();
+        String summary=r.count+" files  ·  "+size(r.total)+" scanned";
+        if(duplicates){
+            summary=r.matches.size()+" groups  ·  "+size(r.extra)+" extra copies";
+            for(FileTools.Group group:r.matches){
+                labels.add(group.files.size()+" × "+size(group.bytes)+"   ·   "+size(group.extra())+" extra\n"+group.files.get(0).getName());
+                links.add(()->{
+                    String[] paths=new String[group.files.size()];
+                    for(int i=0;i<paths.length;i++)paths[i]=group.files.get(i).getPath();
+                    new AlertDialog.Builder(this).setTitle("Matching files · choose one to review")
+                        .setItems(paths,(dialog,i)->review(group.files.get(i)))
+                        .setNegativeButton("Back",(d,i)->showReport(start,r,true,dots)).show();
+                });
+            }
+        }else{
+            List<Map.Entry<File,Long>> folders=new ArrayList<>(r.folders.entrySet());
+            folders.sort((a,b)->Long.compare(b.getValue(),a.getValue()));
+            for(Map.Entry<File,Long> pair:folders){
+                File f=pair.getKey();
+                labels.add((f.equals(start)?"Files in this folder":f.getName()+"/")+"\n"+size(pair.getValue())+"   ·   "+
+                    Math.round(100.0*pair.getValue()/Math.max(1,r.total))+"%");
+                links.add(()->folder(f));
+            }
+            List<File> big=new ArrayList<>(r.largest);
+            big.sort(Comparator.comparingLong(File::length).reversed());
+            for(File f:big){
+                labels.add(size(f.length())+"  ·  "+f.getName()+"\n"+f.getParent());
+                links.add(()->review(f));
+            }
+        }
+        LinearLayout content=box(true);
+        TextView sub=label(start+"\n"+(duplicates?"Non-empty files with matching contents. Review before deleting.":"Folder totals followed by the 10 largest files.")+
+            "\n"+(dots?"Includes hidden files":"Excludes hidden files")+" · excludes Trash · "+r.skipped+" skipped",13,SOFT);
+        sub.setSingleLine(false);content.addView(sub);
+        ListView results=new ListView(this);
+        results.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,labels){
+            public View getView(int pos,View recycled,ViewGroup parent){
+                TextView t=label(getItem(pos),15,INK);t.setSingleLine(false);t.setMinHeight(dp(60));return t;
+            }
+        });
+        content.addView(results,-1,dp(320));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(summary).setView(content).setNegativeButton("Close",null).create();
+        results.setOnItemClickListener((p,v,i,id)->{dialog.dismiss();links.get(i).run();});
+        dialog.show();
+    }
+    void review(File f){
+        if(!f.isFile()){toast("File no longer available");return;}
+        LinkedHashMap<String,Runnable> choices=new LinkedHashMap<>();
+        choices.put("Show folder",()->folder(f.getParentFile()));
+        choices.put("File actions",()->actions(Collections.singletonList(f)));
+        menu(f.getPath(),choices);
+    }
+    void edit(File f){
+        startActivity(new Intent(this,Editor.class).putExtra("path",f.getPath()));
+    }
+
     void options(){
         LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
+        if(tab==0){
+            m.put("Analyze this folder",()->analyze(false));
+            m.put("Find duplicates here",()->analyze(true));
+        }
         m.put("Choose storage",this::volumes);
         m.put("Sort by",()->new AlertDialog.Builder(this).setItems(sorts,(d,i)->{sort=i;prefs.edit().putInt("sort",i).apply();render();}).show());
         m.put(hidden?"Hide hidden files":"Show hidden files",()->{hidden=!hidden;prefs.edit().putBoolean("hidden",hidden).apply();render();});
         m.put("Select all",()->{selected.addAll(items);render();});
         m.put("Refresh",this::render);
+        m.put("Support Jarvis Files",this::support);
+        m.put("Privacy policy",this::privacy);
         menu("View options",m);
     }
     void input(String title,String initial,java.util.function.Consumer<String> callback){
@@ -303,6 +409,10 @@ public class Main extends Activity {
     void create(){
         LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
         m.put("Folder",()->input("Folder name","",n->work(()->Files.createDirectory(Ops.child(dir,n).toPath()))));
+        m.put("Text document",()->input("New text document","note.txt",n->{
+            try{File f=Ops.child(dir,n);Files.createFile(f.toPath());edit(f);}
+            catch(IOException e){toast(e.getMessage());}
+        }));
         m.put("Empty file",()->input("File name","note.txt",n->work(()->Files.createFile(Ops.child(dir,n).toPath()))));
         menu("Create",m);
     }
@@ -356,6 +466,8 @@ public class Main extends Activity {
             m.put("Delete permanently",()->confirm("Permanently delete "+a.size()+" item(s) and their contents? This cannot be undone.",()->work(()->{for(File x:a)finishTrash(x,false);})));
         }else{
             if(one&&!f.isDirectory()){
+                if(Reader.mime(f).startsWith("text/")||f.getName().toLowerCase(Locale.ROOT).matches(".*[.](txt|md|csv|json|xml|log|ini|yaml|yml|java|kt|js|py|css|html|conf|properties)"))
+                    m.put("Edit text",()->edit(f));
                 m.put("Open with",()->open(f,false));
                 m.put("Share",()->open(f,true));
                 if(f.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
@@ -378,4 +490,3 @@ public class Main extends Activity {
         menu(one?f.getName():a.size()+" items",m);
     }
 }
-

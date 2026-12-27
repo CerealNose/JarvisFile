@@ -1,12 +1,12 @@
-plugins { id 'com.android.application' version '8.7.3' }
+plugins { id 'com.android.application' version '8.10.1' }
 android {
     namespace 'dev.jarvis.files'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'dev.jarvis.files'
         minSdk 30
-        targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        targetSdk 36
+        versionCode 3
+        versionName '1.2'
     }
 }
