@@ -12,13 +12,42 @@ A local file manager for Android 11 and newer. Browse shared storage, find files
 | --- | --- | --- |
 | ![Folders and files in a list](screenshots/list.png) | ![Two-column folder grid](screenshots/grid.png) | ![Actions for Notes.txt](screenshots/actions.png) |
 
-Captured on Android 16 using a temporary folder with sample files.
+| Multi-select | Batch actions | Select all |
+| --- | --- | --- |
+| ![Two selected files](screenshots/selection.png) | ![Actions for two files](screenshots/batch.png) | ![100 selected test files](screenshots/hundred.png) |
+
+| Destination picker | File details | Trash |
+| --- | --- | --- |
+| ![Copy 100 files into Target](screenshots/hundred-copy.png) | ![Path, type, size and modification time](screenshots/details.png) | ![Restore or delete the test folder](screenshots/trash.png) |
+
+<details>
+<summary>View options, sorting and hidden files</summary>
+
+| View options | Sort order | Largest first |
+| --- | --- | --- |
+| ![View menu](screenshots/options.png) | ![Three sort options](screenshots/sort.png) | ![Hidden files enabled with files sorted by size](screenshots/largest.png) |
+
+</details>
+
+Captured on Android 16 using temporary folders with sample files.
 
 ### Device test results
 
-The published v1.0 APK installed and launched successfully. With All files access enabled, search found the test folder. Switching between list and grid views worked. Creating and extracting a ZIP preserved the sample text. Moving the original to Trash removed it from the folder, and restoring it returned it to the original path. A byte comparison matched the extracted copy.
+**POCO M8 5G · Android 16 · v1.0 · internal shared storage**
 
-Testing covered one phone and internal shared storage. Removable storage, sharing with other apps and large batch operations remain unverified.
+The published APK installed and launched. With All files access enabled, the app copied **100 small text files** into an empty folder in one operation. All 100 copies matched their sources byte for byte. After the copied folder was moved to Trash and permanently deleted, all 100 source files remained.
+
+| Feature | What was verified |
+| --- | --- |
+| Browse | List and grid views, PNG thumbnail, refresh, storage picker and shortcuts to Downloads, DCIM and Documents |
+| Find files | Folder search, recently modified entries, hidden-file toggle and sorting by name, modification time and size |
+| Categories | Images, Videos, Audio, Docs and ZIP found matching names. Large included a file exactly 100 MiB in size. Video, audio and ZIP filter checks used filename placeholders. |
+| Organize | Created a folder and an empty file, renamed the file, inspected details, added and removed a star, selected individual files and selected all |
+| Copy and move | Compared both files in a two-file copy, verified a same-name move was blocked, then moved one copy into a different folder and checked its contents |
+| ZIP and recovery | Created and extracted a ZIP. Restored the original from Trash and compared it byte for byte with the extracted copy. |
+| Android integration | Open with displayed the Android app picker. Share displayed the system share sheet. Both were dismissed without choosing a recipient or another app. |
+
+**Coverage limits** · No removable volume was mounted. Reading files in a receiving app, completing a share, cross-volume transfers, and performance with large payloads remain unverified. The 100-file check measured file count, not throughput.
 
 ## Install
 
@@ -96,4 +125,5 @@ The checks use a temporary directory to exercise copy, move, name conflicts, rec
 ## Reporting issues
 
 Include the Android version, device model, storage type, steps to reproduce and the error message. Remove private filenames, paths and personal information from screenshots before posting.
+
 
