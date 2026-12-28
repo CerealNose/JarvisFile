@@ -2,11 +2,27 @@
 
 A local file manager for Android 11 and newer. Browse shared storage, find files by type or size, and organize folders without an account or network connection.
 
+## Version 1.3 · Android TV preview
+
+![Jarvis Files TV launcher banner](app/src/main/res/drawable-xhdpi/tv_banner.png)
+
+Build 4 is on the Google Play internal testing track. Android TV distribution through Play is still pending. The source supports Android 11 and later on phones and TVs. The banner above is the launcher artwork. A physical NVIDIA SHIELD test is still pending.
+
+On TV, use the D-pad to move the highlighted outline. Press OK on an item and choose **Open folder**, **Open with** or a file action. To work with several items, choose **Select for multiple actions**, mark the other items, then open the selected count at the top. Back clears the selection or goes up one folder.
+
+**Testing on a SHIELD?** Check that the launcher tile appears, grant All files access, then try copying a disposable file and restoring it from Trash. If a control is unreachable, [report the last focused item and the direction you pressed](https://github.com/CerealNose/JarvisFile/issues). Include the model and SHIELD Experience version. Keep personal filenames out of screenshots.
+
+The file-operation and analysis tests passed locally. The signed bundle passed validation. Play device eligibility alone does not confirm remote navigation, storage access or USB behaviour on an individual TV.
+
+## Earlier public APK · version 1.0
+
+The download below predates TV support. Its signing key differs from Google Play's. Restore anything you want to keep from Trash before switching installations.
+
 [Download the v1.0 APK](https://github.com/CerealNose/JarvisFile/releases/download/v1.0/JarvisFiles.apk) · [Release notes](https://github.com/CerealNose/JarvisFile/releases/tag/v1.0) · [Report a problem](https://github.com/CerealNose/JarvisFile/issues)
 
 **Development preview** · Tested on a POCO M8 5G running Android 16. The APK signature and standalone filesystem checks also passed.
 
-## New in the 1.2 source
+## Storage and editing tools introduced in 1.2
 
 **Storage analysis** shows totals by immediate subfolder, files directly in the folder and the ten largest files. Tap a row to explore. Use the Browse shortcut for a whole volume or More → Analyze this folder for a smaller scan.
 
@@ -20,7 +36,7 @@ Both scans skip Trash, symbolic links and inaccessible paths. The hidden files s
 
 The local filesystem tests cover the new tools. Device screenshots and Android test results below are for the 1.0 preview.
 
-## Screenshots
+## Phone screenshots from version 1.0
 
 | List view | Grid view | File actions |
 | --- | --- | --- |
