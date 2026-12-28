@@ -1,6 +1,8 @@
 # Jarvis Files
 
-[![Google Play – internal testing](https://img.shields.io/badge/Google_Play-Internal_testing-087F5B?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=dev.jarvis.files) [![Download the public APK v1.0](https://img.shields.io/badge/APK-v1.0-1976D2?logo=android&logoColor=white)](https://github.com/CerealNose/JarvisFile/releases/download/v1.0/JarvisFiles.apk)
+[![Google Play – internal testing](https://img.shields.io/badge/Google_Play-Internal_testing-087F5B?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=dev.jarvis.files) [![Download the public APK v1.0](https://img.shields.io/badge/APK-v1.0-1976D2?logo=android&logoColor=white)](https://github.com/CerealNose/JarvisFile/releases/download/v1.0/JarvisFiles.apk) [![Join Jarvis Pocket Works Testers](https://img.shields.io/badge/Join-Jarvis_Pocket_Works_Testers-673AB7?logo=googlegroups&logoColor=white)](https://groups.google.com/g/jarvis-pocket-works-testers)
+
+**Want to test Jarvis Files?** Join the group with your Google Play account, then check the group for the separate Play opt-in link when the closed test opens.
 
 **Google Play 1.3** is for enrolled testers only. Sign in with the Google account you used to join the test. The public **APK 1.0** is the earlier phone build without TV support.
 
