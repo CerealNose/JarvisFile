@@ -1,5 +1,9 @@
 # Jarvis Files
 
+[![Google Play – internal testing](https://img.shields.io/badge/Google_Play-Internal_testing-087F5B?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=dev.jarvis.files) [![Download the public APK v1.0](https://img.shields.io/badge/APK-v1.0-1976D2?logo=android&logoColor=white)](https://github.com/CerealNose/JarvisFile/releases/download/v1.0/JarvisFiles.apk)
+
+**Google Play 1.3** is for enrolled testers only. Sign in with the Google account you used to join the test. The public **APK 1.0** is the earlier phone build without TV support.
+
 A local file manager for Android 11 and newer. Browse shared storage, find files by type or size, and organize folders without an account or network connection.
 
 ## Version 1.3 · Android TV preview
