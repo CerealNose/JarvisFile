@@ -27,6 +27,26 @@ public class Main extends Activity {
     LinkedHashSet<File> selected=new LinkedHashSet<>();
     File root,dir;
     int tab,category=-1,sort,version;
+    boolean tv;
+    Drawable focusStyle(int base){
+        StateListDrawable d=new StateListDrawable();
+        GradientDrawable focus=shape(0xff244956,10);
+        focus.setStroke(dp(3),MINT);
+        d.addState(new int[]{android.R.attr.state_focused},focus);
+        d.addState(new int[]{android.R.attr.state_pressed},shape(0xff386456,10));
+        d.addState(new int[]{},shape(base,10));return d;
+    }
+    void storageSettings(){
+        Intent[] pages={
+            new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName())),
+            new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+            new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())),
+            new Intent(Settings.ACTION_SETTINGS)
+        };
+        for(Intent page:pages)try{startActivity(page);return;}
+        catch(ActivityNotFoundException|SecurityException ignored){}
+        toast("In Settings, allow All files access for Jarvis Files.");
+    }
     boolean hidden,grid,cut,busy;
     String query="";
     LinearLayout screen,body;
@@ -58,17 +78,21 @@ public class Main extends Activity {
     TextView action(String s,Runnable r){
         TextView t=label(s,14,MINT);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(46));
         t.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x405ee5ce),null,shape(-1,12)));
+        if(tv){t.setFocusable(true);t.setBackground(focusStyle(0));}
         t.setOnClickListener(v->{if(!busy)r.run();});return t;
     }
     void bar(LinearLayout b){b.setBackground(shape(PANEL,16));body.addView(b);}
     protected void onCreate(Bundle state){
         super.onCreate(state);
+        tv=(getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)
+            ==android.content.res.Configuration.UI_MODE_TYPE_TELEVISION || getPackageManager().hasSystemFeature("android.software.leanback");
         prefs=getSharedPreferences("settings",0);trash=getSharedPreferences("trash",0);
-        hidden=prefs.getBoolean("hidden",false);grid=prefs.getBoolean("grid",false);sort=prefs.getInt("sort",0);
+        hidden=prefs.getBoolean("hidden",false);grid=prefs.getBoolean("grid",tv);sort=prefs.getInt("sort",0);
         screen=box(true);screen.setBackgroundColor(BG);
         getWindow().setDecorFitsSystemWindows(false);
         screen.setOnApplyWindowInsetsListener((v,i)->{
             Insets a=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            if(tv){v.setPadding(a.left+dp(32),a.top+dp(20),a.right+dp(32),a.bottom+dp(20));return i;}
             v.setPadding(a.left+dp(12),a.top+dp(6),a.right+dp(12),a.bottom+dp(6));return i;
         });
         setContentView(screen);
@@ -115,19 +139,28 @@ public class Main extends Activity {
             TextView info=label("Manage your shared storage\n\nAllow All files access to browse, organize and restore files on this device. Android still protects private app folders. Opening or sharing a file lets another app read it.",17,SOFT);
             info.setSingleLine(false);body.addView(info);
             body.addView(action("Privacy policy",this::privacy));
-            body.addView(action("Open storage settings",()->{
-                try{startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName())));}
-                catch(Exception e){startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));}
-            }));return;
+            TextView settings=action("Open storage settings",this::storageSettings);
+            body.addView(settings);if(tv)settings.requestFocus();return;
         }
         if(selected.isEmpty()){
             top.addView(action("Search",()->input("Search this folder and subfolders",query,s->{query=s;category=-1;tab=0;render();})));
             top.addView(action("More",this::options));
         }else{
             top.addView(action("All",()->{selected.addAll(items);render();}));
-            top.addView(action(selected.size()+" selected ▾",()->actions(new ArrayList<>(selected))));
+            top.addView(action(selected.size()+" selected - Actions",()->actions(new ArrayList<>(selected))));
         }
-        if(home() && selected.isEmpty()){
+        if(tv && home() && selected.isEmpty()){
+            LinearLayout shortcuts=box(false);bar(shortcuts);
+            flex(shortcuts,action("Storage  /  "+size(root.getUsableSpace())+" free",this::volumes));
+            for(String n:new String[]{"Download","Movies","Music","Pictures"}){
+                File f=new File(root,n);
+                flex(shortcuts,action(n.equals("Download")?"Downloads":n,()->{
+                    if(f.isDirectory())folder(f);else toast("Folder unavailable");
+                }));
+            }
+            flex(shortcuts,action("Filter",()->new AlertDialog.Builder(this).setTitle("File type")
+                .setItems(types,(d,i)->{category=i;render();}).show()));
+        }else if(home() && selected.isEmpty()){
             LinearLayout card=box(true);bar(card);card.setPadding(dp(8),dp(6),dp(8),dp(8));
             long total=root.getTotalSpace(),free=root.getUsableSpace();
             LinearLayout line=box(false);card.addView(line);
@@ -152,13 +185,19 @@ public class Main extends Activity {
         status=label("Loading…",13,SOFT);flex(row,status);
         row.addView(action(grid?"List":"Grid",()->{grid=!grid;prefs.edit().putBoolean("grid",grid).apply();render();}));
         if(tab==0 && category<0 && query.isEmpty())row.addView(action("+ New",this::create));
-        list=new GridView(this);list.setNumColumns(grid?GridView.AUTO_FIT:1);list.setColumnWidth(dp(138));
+        list=new GridView(this);list.setNumColumns(grid?GridView.AUTO_FIT:1);list.setColumnWidth(dp(tv?176:138));
+        if(tv){
+            GradientDrawable border=shape(0x155efadd,13);border.setStroke(dp(3),MINT);
+            list.setSelector(border);list.setDrawSelectorOnTop(true);
+            list.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            list.setOnFocusChangeListener((v,focused)->((GridView)v).setDrawSelectorOnTop(focused));
+        }
         list.setVerticalSpacing(dp(5));list.setHorizontalSpacing(dp(5));flex(body,list);
         list.setOnItemClickListener((p,v,i,id)->{
             if(busy)return;
             File f=items.get(i);
             if(!selected.isEmpty())toggle(f);
-            else if(tab==3)actions(Collections.singletonList(f));
+            else if(tv || tab==3)actions(Collections.singletonList(f));
             else if(f.isDirectory())folder(f);
             else if(f.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))actions(Collections.singletonList(f));
             else open(f,false);
@@ -171,12 +210,14 @@ public class Main extends Activity {
         LinearLayout nav=box(false);screen.addView(nav);
         for(int i=0;i<tabs.length;i++){
             int k=i;TextView t=action(tabs[i],()->go(k));t.setTextColor(i==tab?MINT:SOFT);
-            if(i==tab)t.setBackground(shape(0xff203b3f,14));flex(nav,t);
+            if(i==tab)t.setBackground(tv?focusStyle(0xff203b3f):shape(0xff203b3f,14));flex(nav,t);
         }
-        load(token);
+        if(tv)row.addView(label("OK for options",13,SOFT));
+        View initialFocus=screen.findFocus();
+        load(token,initialFocus);
     }
     Set<String> stars(){return new HashSet<>(prefs.getStringSet("stars",Collections.emptySet()));}
-    void load(int token){
+    void load(int token,View initialFocus){
         File start=dir;int mode=tab,filter=category,order=sort;boolean dots=hidden;
         String term=query.toLowerCase(Locale.ROOT);
         scan=io.submit(()->{
@@ -221,7 +262,9 @@ public class Main extends Activity {
             runOnUiThread(()->{
                 if(token!=version)return;
                 items=found;status.setText(problem!=null?problem:items.isEmpty()?"Nothing here":items.size()+(items.size()==1?" item  ·  ":" items  ·  ")+(mode==1?"Latest":filter==5?"100 MiB+":sorts[order]));
-                list.setAdapter(new Rows());list.setSelection(restorePosition);restorePosition=0;
+                list.setAdapter(new Rows());
+                if(tv && !items.isEmpty() && screen.findFocus()==initialFocus)list.requestFocus();
+                list.setSelection(Math.min(restorePosition,Math.max(0,items.size()-1)));restorePosition=0;
             });
         });
     }
@@ -258,13 +301,14 @@ public class Main extends Activity {
             title.setPadding(dp(9),dp(3),0,0);meta.setPadding(dp(9),dp(3),0,dp(3));words.addView(title);words.addView(meta);
             if(grid){row.addView(words,-1,-2);title.setGravity(Gravity.CENTER);meta.setGravity(Gravity.CENTER);}
             else flex(row,words);
+            if(tv)return row;
             TextView more=action("•••",()->actions(Collections.singletonList(f)));more.setFocusable(false);more.setMinHeight(dp(grid?30:44));row.addView(more);
             return row;
         }
     }
     int restorePosition;
     void toggle(File f){
-        int pos=list.getFirstVisiblePosition();
+        int pos=tv?Math.max(0,items.indexOf(f)):list.getFirstVisiblePosition();
         if(!selected.add(f))selected.remove(f);
         render();restorePosition=pos;
     }
@@ -461,6 +505,11 @@ public class Main extends Activity {
     void actions(List<File> a){
         File f=a.get(0);boolean one=a.size()==1;
         LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
+        if(tv && one && selected.isEmpty()){
+            if(tab!=3 && f.isDirectory())m.put("Open folder",()->folder(f));
+
+            m.put("Select for multiple actions",()->toggle(f));
+        }
         if(tab==3){
             m.put("Restore",()->work(()->{for(File x:a)finishTrash(x,true);}));
             m.put("Delete permanently",()->confirm("Permanently delete "+a.size()+" item(s) and their contents? This cannot be undone.",()->work(()->{for(File x:a)finishTrash(x,false);})));
