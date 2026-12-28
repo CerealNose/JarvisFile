@@ -1,8 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
- <application android:allowBackup="false" android:label="Jarvis Files" android:icon="@drawable/logo" android:theme="@style/App">
-  <activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize">
+ <uses-feature android:name="android.software.leanback" android:required="false"/>
+ <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+ <application android:banner="@drawable/tv_banner" android:allowBackup="false" android:label="Jarvis Files" android:icon="@drawable/logo" android:theme="@style/App">
+  <activity android:name=".Main" android:banner="@drawable/tv_banner" android:icon="@drawable/logo" android:label="Jarvis Files" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
   </activity>
   <activity android:name=".Editor" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" android:windowSoftInputMode="adjustResize"/>
   <provider android:name=".Reader" android:authorities="dev.jarvis.files.read" android:grantUriPermissions="true" android:exported="false"/>
